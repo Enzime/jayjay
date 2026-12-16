@@ -201,7 +201,7 @@
     "COPY_PHASE_STRIP": "NO",
     "DEBUG_INFORMATION_FORMAT[config=Release]": "dwarf-with-dsym",
     "ENABLE_TESTABILITY[config=Debug]": "YES",
-    "MACOSX_DEPLOYMENT_TARGET": "26.0",
+    "MACOSX_DEPLOYMENT_TARGET": "15.0",
     "ONLY_ACTIVE_ARCH[config=Debug]": "YES",
     "PRODUCT_NAME": "$(TARGET_NAME)",
     "SDKROOT": "macosx",

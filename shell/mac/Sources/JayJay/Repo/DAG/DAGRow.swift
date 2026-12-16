@@ -173,7 +173,7 @@ struct DAGRow: View {
             viewModel.isRebaseHoverTarget ? Color.accentColor.opacity(0.14) : Color.clear,
             in: Capsule()
         )
-        .glassEffect(in: Capsule())
+        .glassEffectIfAvailable(in: Capsule())
         .overlay(
             Capsule()
                 .stroke(Color.accentColor.opacity(viewModel.isRebaseHoverTarget ? 0.5 : 0.2), lineWidth: 1)

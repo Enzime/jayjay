@@ -251,7 +251,7 @@ private struct DAGRebaseGhost: View {
         .foregroundStyle(.primary)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .glassEffect(in: Capsule())
+        .glassEffectIfAvailable(in: Capsule())
         .overlay(
             Capsule()
                 .stroke(Color.accentColor.opacity(0.25), lineWidth: 1)

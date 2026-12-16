@@ -44,7 +44,7 @@ struct PaletteRoot: View {
             resultArea
         }
         .frame(width: 520, height: 360)
-        .glassEffect(in: RoundedRectangle(cornerRadius: 16))
+        .glassEffectIfAvailable(in: RoundedRectangle(cornerRadius: 16))
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .paletteKeyNavigation(
             onMove: { delta in

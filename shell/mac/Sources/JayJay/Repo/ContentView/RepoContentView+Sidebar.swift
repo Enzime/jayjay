@@ -95,7 +95,7 @@ extension RepoContentView {
             .help(Localized.Repo.dismiss)
         }
         .padding(.horizontal, 12).padding(.vertical, 6)
-        .glassEffect(in: RoundedRectangle(cornerRadius: 8))
+        .glassEffectIfAvailable(in: RoundedRectangle(cornerRadius: 8))
     }
 }
 

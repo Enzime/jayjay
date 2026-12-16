@@ -38,7 +38,7 @@ struct RepoToastView: View {
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 14)
-        .glassEffect(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .glassEffectIfAvailable(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 

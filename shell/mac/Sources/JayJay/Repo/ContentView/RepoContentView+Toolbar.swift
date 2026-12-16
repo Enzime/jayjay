@@ -53,7 +53,7 @@ extension RepoContentView {
             .accessibilityElement(children: .contain)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { toolbarRoom.leadingItemWidth = $0 }
         }
-        .sharedBackgroundVisibility(.hidden)
+        .sharedBackgroundHiddenIfAvailable()
 
         ToolbarItem(placement: .principal) {
             RevsetBar(
@@ -66,9 +66,11 @@ extension RepoContentView {
                 pane: operationLog
             )
         }
-        .sharedBackgroundVisibility(.hidden)
+        .sharedBackgroundHiddenIfAvailable()
 
-        ToolbarSpacer(.flexible)
+        if #available(macOS 26, *) {
+            ToolbarSpacer(.flexible)
+        }
 
         ToolbarItemGroup(placement: .primaryAction) {
             appButton(.editor, app: settings.externalEditor.title, glyph: settings.externalEditor.toolbarGlyph) {
@@ -90,10 +92,10 @@ extension RepoContentView {
                 )
                 .accessibilityIdentifier(AID.Toolbar.operationLog)
                 .padding(.horizontal, 1)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffectIfAvailable(interactive: true, in: .capsule)
             }
         }
-        .sharedBackgroundVisibility(.hidden)
+        .sharedBackgroundHiddenIfAvailable()
     }
 
     private func appButton(

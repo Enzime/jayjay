@@ -87,7 +87,7 @@ struct RevsetPanelContent: View {
             Divider()
             footer
         }
-        .glassEffect(in: RoundedRectangle(cornerRadius: 12))
+        .glassEffectIfAvailable(in: RoundedRectangle(cornerRadius: 12))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .onChange(of: query) {
             error = nil

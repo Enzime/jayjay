@@ -32,7 +32,7 @@ final class RevsetCompletionPanel: NSPanel {
                 proxy.scrollTo(rows.selected)
             }
         }
-        .glassEffect(in: RoundedRectangle(cornerRadius: 12))
+        .glassEffectIfAvailable(in: RoundedRectangle(cornerRadius: 12))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .environment(\.jayjayTypography, typography)
         if let host = contentView as? NSHostingView<AnyView> {

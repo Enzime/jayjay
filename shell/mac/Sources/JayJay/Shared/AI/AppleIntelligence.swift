@@ -1,6 +1,7 @@
 import FoundationModels
 import JayJayCore
 
+@available(macOS 26, *)
 @Generable
 struct GeneratedCommitMessage {
     @Guide(
@@ -20,6 +21,7 @@ struct GeneratedCommitMessage {
 }
 
 /// The on-device model rejects a `.pattern` guide, so `branchNameSlug` still gates the reply.
+@available(macOS 26, *)
 @Generable
 private struct GeneratedBranchName {
     @Guide(
@@ -28,6 +30,7 @@ private struct GeneratedBranchName {
     var name: String
 }
 
+@available(macOS 26, *)
 enum AppleIntelligence {
     static var isAvailable: Bool {
         SystemLanguageModel.default.availability == .available

@@ -34,14 +34,14 @@ struct ToolbarCollapse<Leading: View, Collapsing: View, Trailing: View>: View {
             leading()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { leadingWidth = $0 }
                 .padding(.horizontal, Self.capsulePadding)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffectIfAvailable(interactive: true, in: .capsule)
             collapsing()
                 .fixedSize()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { collapsingWidth = $0 }
                 .frame(width: collapsingWidth * reveal.progress, alignment: .leading)
                 .clipped()
                 .padding(.horizontal, Self.capsulePadding * reveal.progress)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffectIfAvailable(interactive: true, in: .capsule)
                 .opacity(reveal.progress)
                 .padding(.leading, Self.spacing * reveal.progress)
                 .allowsHitTesting(reveal.progress == 1)

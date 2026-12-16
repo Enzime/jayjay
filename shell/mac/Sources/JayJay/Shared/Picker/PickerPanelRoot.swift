@@ -59,7 +59,7 @@ struct PickerPanelRoot: View {
             Divider()
             rowList
         }
-        .glassEffect(in: RoundedRectangle(cornerRadius: 12))
+        .glassEffectIfAvailable(in: RoundedRectangle(cornerRadius: 12))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .paletteKeyNavigation(onMove: move, onEscape: onDismiss)
         .onAppear {

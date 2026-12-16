@@ -156,7 +156,7 @@ private struct BookmarkDragGhost: View {
         }
         .frame(width: 18, height: 18)
         .padding(6)
-        .glassEffect(in: Circle())
+        .glassEffectIfAvailable(in: Circle())
         .overlay(Circle().stroke(Color.primary.opacity(0.12), lineWidth: 1))
         .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
     }

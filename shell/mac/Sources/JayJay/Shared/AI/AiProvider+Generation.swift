@@ -3,11 +3,12 @@ import JayJayCore
 extension AiProvider {
     /// Blocks, so call it off the main actor.
     var isReady: Bool {
-        self == .appleIntelligence ? AppleIntelligence.isAvailable : aiProviderIsInstalled(provider: self)
+        self == .appleIntelligence ? appleIntelligenceIsAvailable : aiProviderIsInstalled(provider: self)
     }
 
     func commitMessage(for excerpt: DiffExcerpt) async -> String? {
         if self == .appleIntelligence {
+            guard #available(macOS 26, *) else { return nil }
             return await AppleIntelligence.commitMessage(for: excerpt)
         }
         return await Task.detached { generateCommitMessage(provider: self, excerpt: excerpt) }.value
@@ -15,6 +16,7 @@ extension AiProvider {
 
     func branchName(from description: String) async -> String? {
         if self == .appleIntelligence {
+            guard #available(macOS 26, *) else { return nil }
             return await AppleIntelligence.branchName(from: description)
         }
         return await Task.detached { generateBranchName(provider: self, description: description) }.value
@@ -34,4 +36,11 @@ extension [AiProvider] {
         }
         return nil
     }
+}
+
+private var appleIntelligenceIsAvailable: Bool {
+    if #available(macOS 26, *) {
+        return AppleIntelligence.isAvailable
+    }
+    return false
 }
