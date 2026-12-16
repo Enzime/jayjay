@@ -5,6 +5,7 @@ use std::time::SystemTime;
 use futures::StreamExt as _;
 use jj_lib::commit::Commit;
 use jj_lib::matchers::EverythingMatcher;
+use jj_lib::op_store::OpStoreError;
 use jj_lib::ref_name::WorkspaceName;
 use jj_lib::repo::ReadonlyRepo;
 use jj_lib::repo::Repo as _;
@@ -12,7 +13,8 @@ use pollster::FutureExt as _;
 
 use super::super::Repo;
 use super::super::support::{
-    block_on_result, canonicalize, load_repo_at_head, load_workspace_internal, short_change_id,
+    block_on, block_on_result, canonicalize, load_repo_at_head, load_workspace,
+    load_workspace_internal, short_change_id,
 };
 use super::super::working_copy_write_scan::WorkingCopyWriteScan;
 use crate::repositories::normalize_repository_path;
@@ -61,6 +63,7 @@ impl Repo {
                 timestamp: commit.committer().timestamp.timestamp.0,
                 has_conflict: commit.has_conflict(),
                 files_changed,
+                is_stale: is_path_resolved && working_copy_is_stale(&repo, name, &path, &commit),
             });
         }
         Ok(workspaces)
@@ -156,6 +159,38 @@ impl Repo {
             _ => WorkspacePresence::Unknown,
         }
     }
+}
+
+/// jj's staleness check read from the checkout state instead of under the working-copy lock, so listing never blocks or snapshots a workspace another process is writing.
+fn working_copy_is_stale(
+    repo: &ReadonlyRepo,
+    name: &WorkspaceName,
+    root: &Path,
+    commit: &Commit,
+) -> bool {
+    let Ok(workspace) = load_workspace(root) else {
+        return false;
+    };
+    let checked_out = workspace.working_copy().operation_id();
+    if checked_out == repo.op_id() {
+        return false;
+    }
+    let operation = match block_on(repo.loader().load_operation(checked_out)) {
+        Ok(operation) => operation,
+        Err(OpStoreError::ObjectNotFound { .. }) => return true,
+        Err(_) => return false,
+    };
+    let Some(seen) = block_on(operation.view())
+        .ok()
+        .and_then(|view| view.get_wc_commit_id(name).cloned())
+    else {
+        return false;
+    };
+    seen != *commit.id()
+        && repo
+            .store()
+            .get_commit(&seen)
+            .is_ok_and(|seen| seen.tree_ids() != commit.tree_ids())
 }
 
 fn lexically_normalized(path: &Path) -> PathBuf {

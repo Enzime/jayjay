@@ -12,4 +12,5 @@ pub struct WorkspaceInfo {
     pub timestamp: i64,
     pub has_conflict: bool,
     pub files_changed: u32,
+    pub is_stale: bool,
 }

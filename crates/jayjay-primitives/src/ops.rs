@@ -70,6 +70,9 @@ pub struct WorkspaceInfo {
     pub timestamp: i64,
     pub has_conflict: bool,
     pub files_changed: u32,
+    /// Another operation moved its working-copy commit to a new tree since it last checked out; its files are untouched until an explicit Update Workspace.
+    #[serde(default)]
+    pub is_stale: bool,
 }
 
 impl WorkspaceInfo {

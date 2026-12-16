@@ -147,7 +147,8 @@ final class RepoWindowManagerTests: XCTestCase {
             description: listed.description,
             timestamp: listed.timestamp,
             hasConflict: listed.hasConflict,
-            filesChanged: listed.filesChanged
+            filesChanged: listed.filesChanged,
+            isStale: listed.isStale
         )
         let source = try makeViewModel(at: sourceDirectory, repo: sourceRepo)
         let target = try makeViewModel(at: alias)

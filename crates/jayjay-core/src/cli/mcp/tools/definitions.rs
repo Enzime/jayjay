@@ -113,7 +113,7 @@ fn workspace_tools() -> Vec<ToolDefinition> {
     vec![
         ToolDefinition {
             name: "workspace_list",
-            description: "List the repository's jj workspaces with each one's path, working-copy change ID and description, without snapshotting any working copy.",
+            description: "List the repository's jj workspaces with each one's path, working-copy change ID and description, and whether another operation left its working copy stale, without snapshotting any working copy.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
