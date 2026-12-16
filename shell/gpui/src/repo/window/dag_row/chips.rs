@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, AppContext, InteractiveElement, IntoElement, MouseButton, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
-use jayjay_core::{BookmarkInfo, ChangeInfo};
+use jayjay_core::{BookmarkInfo, ChangeInfo, WorkspaceInfo};
 use unicode_width::UnicodeWidthStr;
 
 use super::row::{ChipMenus, ChipRightClick};
@@ -23,7 +23,7 @@ enum DagChip {
     Divergent,
     Bookmark(usize),
     GitTag(usize),
-    Workspace(usize),
+    Workspace { ix: usize, stale: bool },
 }
 
 impl DagChip {
@@ -34,23 +34,42 @@ impl DagChip {
             DagChip::Divergent => jayjay_i18n::repo::divergent_badge(),
             DagChip::Bookmark(ix) => change.bookmarks[*ix].clone(),
             DagChip::GitTag(ix) => change.tags[*ix].clone(),
-            DagChip::Workspace(ix) => format!("{}@", change.workspaces[*ix]),
+            DagChip::Workspace { ix, .. } => format!("{}@", change.workspaces[*ix]),
         }
     }
 
     fn has_icon(&self) -> bool {
         matches!(
             self,
-            DagChip::WorkingCopy { stale: true } | DagChip::Bookmark(_) | DagChip::GitTag(_)
+            DagChip::WorkingCopy { stale: true }
+                | DagChip::Workspace { stale: true, .. }
+                | DagChip::Bookmark(_)
+                | DagChip::GitTag(_)
         )
     }
 }
 
-fn dag_chips(change: &ChangeInfo, refresh: RefreshMode) -> Vec<DagChip> {
+/// Sibling workspaces another operation left stale; the current workspace's own staleness shows on its `@` chip.
+pub(crate) fn stale_sibling_names(workspaces: &[WorkspaceInfo]) -> Vec<String> {
+    workspaces
+        .iter()
+        .filter(|ws| ws.is_stale && !ws.is_current)
+        .map(|ws| ws.name.clone())
+        .collect()
+}
+
+/// What the chips need to know beyond the change itself.
+#[derive(Clone, Copy)]
+pub(crate) struct ChipState<'a> {
+    pub refresh: RefreshMode,
+    pub stale_workspaces: &'a [String],
+}
+
+fn dag_chips(change: &ChangeInfo, state: ChipState<'_>) -> Vec<DagChip> {
     let mut chips = Vec::new();
     if change.is_working_copy {
         chips.push(DagChip::WorkingCopy {
-            stale: refresh == RefreshMode::UpdateWorkspace,
+            stale: state.refresh == RefreshMode::UpdateWorkspace,
         });
     }
     if change.has_conflict {
@@ -61,7 +80,16 @@ fn dag_chips(change: &ChangeInfo, refresh: RefreshMode) -> Vec<DagChip> {
     }
     chips.extend((0..change.bookmarks.len()).map(DagChip::Bookmark));
     chips.extend((0..change.tags.len()).map(DagChip::GitTag));
-    chips.extend((0..change.workspaces.len()).map(DagChip::Workspace));
+    chips.extend(
+        change
+            .workspaces
+            .iter()
+            .enumerate()
+            .map(|(ix, name)| DagChip::Workspace {
+                ix,
+                stale: state.stale_workspaces.contains(name),
+            }),
+    );
     chips
 }
 
@@ -105,7 +133,7 @@ pub(super) fn tags_row(
     t: &Theme,
     bookmarks: &[BookmarkInfo],
     refs_budget: f32,
-    refresh: RefreshMode,
+    state: ChipState<'_>,
     menus: &ChipMenus,
 ) -> impl IntoElement {
     let short_id = compact_id(&change.change_id);
@@ -113,7 +141,7 @@ pub(super) fn tags_row(
         short_id.chars().count() as f32 * t.scaled_font_size(FONT_ID) * CHAR_WIDTH_FACTOR;
     let chip_gap = t.scaled_font_size(CHIP_GAP);
     let chips_budget = (refs_budget - change_id_width - chip_gap).max(0.);
-    let chips = dag_chips(change, refresh);
+    let chips = dag_chips(change, state);
     let widths: Vec<f32> = chips
         .iter()
         .map(|chip| chip_width(&chip.label(change), chip.has_icon(), t))
@@ -213,10 +241,11 @@ fn chip_element(
         DagChip::GitTag(ix) => {
             tag_chip(row_ix, ix, change.tags[ix].clone(), t, menus.tag.clone()).into_any_element()
         }
-        DagChip::Workspace(ix) => workspace_chip(
+        DagChip::Workspace { ix, stale } => workspace_chip(
             row_ix,
             ix,
             change.workspaces[ix].clone(),
+            stale,
             t,
             menus.workspace.clone(),
         )
@@ -282,11 +311,13 @@ fn workspace_chip(
     row_ix: usize,
     w_ix: usize,
     name: String,
+    stale: bool,
     t: &Theme,
     on_right_click: ChipRightClick,
 ) -> impl IntoElement {
     let debug_name = name.clone();
-    div()
+    let stale_name = name.clone();
+    let chip = div()
         .id(("ws", row_ix * 16 + w_ix))
         .debug_selector(move || format!("dag-workspace-{debug_name}"))
         .child(capsule(
@@ -298,7 +329,23 @@ fn workspace_chip(
         .on_mouse_down(MouseButton::Right, move |ev, w, cx| {
             cx.stop_propagation();
             on_right_click(&name, ev, w, cx);
-        })
+        });
+    let row = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(ui_size(3.))
+        .child(chip);
+    if !stale {
+        return row;
+    }
+    let help = jayjay_i18n::repo::workspace_is_stale(&format!("{stale_name}@"));
+    row.child(
+        icon(glyph::WARNING, FONT_TAG + 2., t.warning_fg)
+            .id(("ws-stale", row_ix * 16 + w_ix))
+            .debug_selector(move || format!("dag-stale-workspace-{stale_name}"))
+            .help(help),
+    )
 }
 
 fn tag_chip(
@@ -320,7 +367,52 @@ fn tag_chip(
 
 #[cfg(test)]
 mod tests {
-    use super::visible_chip_count;
+    use super::{ChipState, DagChip, dag_chips, stale_sibling_names, visible_chip_count};
+    use crate::repo::view_model::RefreshMode;
+    use jayjay_core::mock::change_info;
+    use jayjay_core::{ShortId, WorkspaceInfo};
+
+    #[test]
+    fn only_stale_sibling_workspaces_get_a_stale_chip() {
+        let workspace = |name: &str, is_current: bool, is_stale: bool| WorkspaceInfo {
+            name: name.to_owned(),
+            path: String::new(),
+            is_path_resolved: true,
+            pinnable_path: None,
+            is_current,
+            change_id: ShortId::new("abcdefghijkl".to_owned(), 3),
+            description: String::new(),
+            timestamp: 0,
+            has_conflict: false,
+            files_changed: 0,
+            is_stale,
+        };
+        let stale = stale_sibling_names(&[
+            workspace("default", true, true),
+            workspace("agent", false, true),
+            workspace("review", false, false),
+        ]);
+        assert_eq!(stale, ["agent"]);
+
+        let mut change = change_info("change", "commit");
+        change.workspaces = vec!["agent".to_owned(), "review".to_owned()];
+        let chips = dag_chips(
+            &change,
+            ChipState {
+                refresh: RefreshMode::Refresh,
+                stale_workspaces: &stale,
+            },
+        );
+        let flags: Vec<bool> = chips
+            .iter()
+            .filter_map(|chip| match chip {
+                DagChip::Workspace { stale, .. } => Some(*stale),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(flags, [true, false]);
+        assert!(chips[0].has_icon() && !chips[1].has_icon());
+    }
 
     #[test]
     fn visible_chips_fill_the_budget_then_collapse_to_one_overflow_chip() {

@@ -76,6 +76,7 @@ repo-rebase-cancelled-the-changes-moved-while = Rebase cancelled: the changes mo
 repo-moved-working-copy = Moved working copy
 repo-snapshot-out-of-date = Working-copy changes may be out of date.
 repo-working-copy-is-stale-another-workspace = Working copy is stale: another workspace rewrote this change. Update Workspace from the context menu or the Refresh button.
+repo-workspace-is-stale = { $name } is stale: another workspace rewrote its change. Its files stay as they are until it runs Update Workspace.
 repo-collapse-description = Collapse description
 repo-expand-description = Expand description
 repo-no-description = No description

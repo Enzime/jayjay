@@ -10,7 +10,9 @@ use super::bisect_row_styles::BisectRowStyles;
 use super::bookmark_picker::{bookmarks_header_button, local_bookmark_count};
 use super::dag::{DagRowLanes, dag_column};
 use super::dag_drag::DagDragSelection;
-use super::dag_row::{ChipMenus, ChipRightClick, DagDrop, DagRow, dag_row};
+use super::dag_row::{
+    ChipMenus, ChipRightClick, ChipState, DagDrop, DagRow, dag_row, stale_sibling_names,
+};
 use super::{ActivePane, RepoWindow};
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{FONT_META, HEADER_HEIGHT, Theme, ui_size};
@@ -155,6 +157,7 @@ fn change_list(
     let scroll = view.scrolls.changes.clone();
     let changes_for_processor = changes;
     let bookmarks_for_processor = vm.graph.bookmarks.clone();
+    let stale_workspaces = stale_sibling_names(&vm.graph.workspaces);
     let view_handle = cx.entity();
     let dag_layout = view.vm.read(cx).graph.dag_layout.clone();
     let entries = view.vm.read(cx).graph.entries.clone();
@@ -241,7 +244,10 @@ fn change_list(
                             theme: &t,
                             dag_col,
                             refs_budget,
-                            refresh: refresh_mode,
+                            chips: ChipState {
+                                refresh: refresh_mode,
+                                stale_workspaces: &stale_workspaces,
+                            },
                             bookmarks: bookmarks_for_processor.as_ref(),
                             entries: &entries,
                             drag_selection: drag_selection.clone().filter(|_| is_selected_change),

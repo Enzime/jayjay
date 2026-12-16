@@ -312,3 +312,26 @@ fn a_stale_workspace_marks_the_working_copy_and_updates_from_the_refresh_button(
     assert!(cx.debug_bounds("toolbar-refresh-stale-badge").is_none());
     assert!(second.join("wip1.txt").exists());
 }
+
+#[gpui::test]
+fn a_sibling_left_stale_by_this_workspace_shows_a_warning_on_its_chip(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let second = add_workspace(&fixture, "second");
+    run_jj_in(
+        &fixture.path,
+        &["squash", "--from", "@", "--into", "second@"],
+    );
+    let (_view, cx) = open_repo(fixture.path.clone(), cx);
+
+    assert!(cx.debug_bounds("dag-workspace-second").is_some());
+    assert!(cx.debug_bounds("dag-stale-workspace-second").is_some());
+    assert!(cx.debug_bounds("dag-stale-working-copy").is_none());
+
+    run_jj_in(&second, &["workspace", "update-stale"]);
+    let refresh = cx.debug_bounds("toolbar-refresh").expect("refresh button");
+    cx.simulate_click(refresh.center(), Modifiers::default());
+    settle_visual(cx);
+
+    assert!(cx.debug_bounds("dag-workspace-second").is_some());
+    assert!(cx.debug_bounds("dag-stale-workspace-second").is_none());
+}
